@@ -39,11 +39,21 @@ const ua = navigator.userAgent || '';
 const TOUCH = (navigator.maxTouchPoints || 0) > 1 || 'ontouchstart' in window;
 const IPADOS = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;   // iPadOS reports a Mac UA
 const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|Silk|Tablet/i.test(ua) || IPADOS;
+// Explicit scene-ready signal for automation (scripts/smoke_mobile_foyer.mjs) and embedding pages:
+//   <html data-scene-state="loading|ready|error">, window.__ready / window.__loadError,
+//   and a 'katheb:scene-ready' or 'katheb:scene-error' event on window.
+function publishSceneState(state, detail) {
+  document.documentElement.dataset.sceneState = state;
+  if (state === 'error') window.__loadError = String(detail && detail.message || detail);
+  window.dispatchEvent(new CustomEvent(state === 'error' ? 'katheb:scene-error' : 'katheb:scene-ready', { detail }));
+}
+document.documentElement.dataset.sceneState = 'loading';
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT }); }
 catch (err) {
   document.getElementById('loadtxt').textContent = 'This browser cannot show the 3D tour (WebGL 2 is not available). Please try Chrome, Safari 16.4+ or Edge.';
-  document.getElementById('barfill').style.background = '#a33'; throw err;
+  document.getElementById('barfill').style.background = '#a33';
+  publishSceneState('error', err); throw err;
 }
 const gl = renderer.getContext();
 const MAX_TEX = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -325,7 +335,8 @@ getJSON('views.json', FALLBACK_VIEWS).then(v => {
   loadStats.tex = window.__texStats();
   window.__loadStats = loadStats;
   window.__ready = true; document.title = 'READY ' + document.title;
-}).catch(err => { ltxt.textContent = 'Failed to load: ' + err; console.error(err); });
+  publishSceneState('ready', loadStats);
+}).catch(err => { ltxt.textContent = 'Failed to load: ' + err; console.error(err); publishSceneState('error', err); });
 
 // ---------------------------------------------------------------- controls (mouse + keyboard)
 const controls = new PointerLockControls(camera, document.body);

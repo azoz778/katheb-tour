@@ -22,6 +22,47 @@ It exits non-zero with the first actionable inconsistency.
 
 This is a deterministic static/integration baseline. It does **not** render the
 scene, measure visual fidelity or performance, or replace browser/WebGL testing.
+The browser smoke test below covers rendering of the representative route.
+
+## Browser smoke test (local / CI only)
+
+Requirements: Node.js 20+ with npm, and network access once so that `npm ci`
+and Playwright can download the pinned Chromium build. Nothing is deployed or
+contacted outside the loopback server the test starts.
+
+```sh
+make smoke
+```
+
+`make smoke` runs `npm ci` when `node_modules` is missing, installs the
+Playwright Chromium build pinned by `package-lock.json` (a no-op once present),
+and runs `node scripts/smoke_mobile_foyer.mjs`. The script serves this checkout
+on a loopback port, opens `/?q=mobile&view=foyer` in headless Chromium with
+phone emulation (touch, Android user agent, 412x915 viewport) and software
+WebGL, and waits for the explicit scene-state signal that `main.js` publishes:
+`<html data-scene-state="loading|ready|error">`, mirrored by `window.__ready`,
+`window.__loadError`, and the `katheb:scene-ready` / `katheb:scene-error`
+window events. The run fails when:
+
+- the scene reports `error`, or does not reach `ready` within the timeout
+  (default 180 s, `KATHEB_SMOKE_TIMEOUT_MS`);
+- any request fails, returns a 4xx/5xx status, or leaves the local origin;
+- the page logs a `console.error` or throws an uncaught exception;
+- the loaded model is not the `mobile` build declared in `views.json` served
+  with its full length, the camera is not at the `foyer` view, the phone HUD is
+  missing, or the renderer has not drawn a frame with geometry and textures.
+
+Console warnings are listed but do not fail the run. The script writes
+`smoke-artifacts/mobile-foyer.png` and `smoke-artifacts/mobile-foyer.json`
+(git-ignored) for inspection.
+
+Overrides for hosts where Playwright cannot install its browser:
+`KATHEB_SMOKE_CHROMIUM=<path>` launches that Chromium/Chrome binary instead,
+and `KATHEB_SMOKE_CDP_URL=http://host:port` attaches to an already running
+Chrome with remote debugging. `make smoke` skips the browser download when
+either is set. The default launch is the deterministic path. Chromium needs a
+short temporary directory for its sockets: if it exits with "Socket path too
+long", set `TMPDIR` to a short path.
 
 ## Current routes and assets
 
@@ -62,12 +103,11 @@ device/browser support, visual quality, or performance budgets have been
 approved for a commissioned delivery. Those dependencies must be supplied and
 accepted separately; this demo must not be represented as that delivery.
 
-Known validation gaps are real-browser rendering, WebGL/decoder execution,
-interaction tests, accessibility checks, and performance budgets. The next
-smallest non-public milestone is a local headless-browser smoke test for the
-mobile `foyer` route that waits for the scene-ready signal and asserts that the
-configured model loads without console or network errors. That milestone should
-remain local/CI-only until commissioned scope and public-launch approval exist.
+Known validation gaps are real-GPU rendering fidelity (the smoke test uses
+software WebGL), the `medium` and `full` builds in a browser, interaction
+tests, accessibility checks, and performance budgets. The browser smoke test is
+local/CI-only and must stay so until commissioned scope and public-launch
+approval exist.
 
 ## Credits
 
