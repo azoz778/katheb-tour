@@ -1,0 +1,16 @@
+{
+  "name": "katheb-tour",
+  "private": true,
+  "description": "Static three.js walkable tour of the KATHEB Type 01 apartment. Local validation and smoke-test tooling only.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "smoke": "node scripts/smoke_mobile_foyer.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
