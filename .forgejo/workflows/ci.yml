@@ -1,0 +1,11 @@
+# The checks of a pull request. They run on our own Git server; the job `ci` must be green before a merge.
+# What happens after a merge (GitHub Pages) starts on GitHub, from the copy of main.
+name: ci
+on: [pull_request]
+jobs:
+  ci:
+    runs-on: ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check main.js
+      - run: for f in views.json collision.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
