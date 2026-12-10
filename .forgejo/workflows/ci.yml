@@ -7,5 +7,5 @@ jobs:
     runs-on: ci
     steps:
       - uses: actions/checkout@v4
-      - run: node --check main.js
-      - run: for f in views.json collision.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
+      - run: node --input-type=module --check < main.js
+      - run: for f in views.json collision.json; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f" || exit 1; done
