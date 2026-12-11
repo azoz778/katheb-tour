@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   ci:
-    runs-on: ci
+    runs-on: ci-light   # fast lane: a short job, it does not wait behind the long ones (11 Dec 2026)
     steps:
       - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
