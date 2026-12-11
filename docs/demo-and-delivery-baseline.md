@@ -145,12 +145,14 @@ job:
 2. runs `node --input-type=module --check < main.js` (syntax only);
 3. parses `views.json` and `collision.json` with `JSON.parse`.
 
-A pull request merges by itself once this job is green and the Claude
-verdict is `SHIP` for its head commit (a Codex verdict only when Codex was
-needed; a Codex `FIX` then blocks it). GitHub runs no checks of its own on
-the copy of `main`; its only workflow is `pages-build-deployment`, which
-publishes the demo after each merge. `make validate` and `make smoke`
-(section 3.2) are **not** in CI.
+A pull request is finished, and merges by itself, once this job is green
+and both reviews are posted on it for its head commit: `Claude review: SHIP
+<sha7>` by Reviewer Claude and `Codex review: SHIP <sha7>` by Reviewer Codex.
+A new head needs both verdicts again; a `FIX` from either reviewer goes back
+to the Developer. Nobody merges by hand and nobody asks the owner to merge.
+GitHub runs no checks of its own on the copy of `main`; its only workflow is
+`pages-build-deployment`, which publishes the demo after each merge.
+`make validate` and `make smoke` (section 3.2) are **not** in CI.
 
 The same checks, run locally on `main` with nothing installed beyond Python
 3, Node and Git:
@@ -167,8 +169,8 @@ python3 -m http.server 8000                  # then open http://localhost:8000/?
 
 | PR | Branch (head on 2026-12-11) | Adds | Verdicts | Merge state |
 | --- | --- | --- | --- | --- |
-| [#1](https://huawei.tail41aaa6.ts.net/azoz778/katheb-tour/pulls/1) (ATO-47) | `pc/ATO-47-establish-katheb-tour-validation-baseline` (`e184fe3`) | `Makefile` with `make validate`, `scripts/validate_tour.py`, README rewrite | `Claude review: SHIP b044e5a`, `Codex review: SHIP b044e5a` (2026-11-30) | open, CI green; merges by itself once the Claude verdict is SHIP for the current head |
-| [#2](https://huawei.tail41aaa6.ts.net/azoz778/katheb-tour/pulls/2) (ATO-83) | `pc/ATO-83-add-katheb-mobile-foyer-browser-smoke-test` (`be1e227`), stacked on #1 | `make smoke`, `scripts/smoke_mobile_foyer.mjs`, `package.json` (Playwright 1.65.2 pinned), scene-state signal in `main.js` | `Claude review: SHIP 5fd46dc`, `Codex review: SHIP 5fd46dc` (2026-12-02) | open, CI green; merges by itself once the Claude verdict is SHIP for the current head |
+| [#1](https://huawei.tail41aaa6.ts.net/azoz778/katheb-tour/pulls/1) (ATO-47) | `pc/ATO-47-establish-katheb-tour-validation-baseline` (`e184fe3`) | `Makefile` with `make validate`, `scripts/validate_tour.py`, README rewrite | `Claude review: SHIP b044e5a`, `Codex review: SHIP b044e5a` (2026-11-30) | open, CI green; merges by itself once both verdicts are SHIP for the current head `e184fe3` |
+| [#2](https://huawei.tail41aaa6.ts.net/azoz778/katheb-tour/pulls/2) (ATO-83) | `pc/ATO-83-add-katheb-mobile-foyer-browser-smoke-test` (`be1e227`), stacked on #1 | `make smoke`, `scripts/smoke_mobile_foyer.mjs`, `package.json` (Playwright 1.65.2 pinned), scene-state signal in `main.js` | `Claude review: SHIP 5fd46dc`, `Codex review: SHIP 5fd46dc` (2026-12-02) | open, CI green; merges by itself once both verdicts are SHIP for the current head `be1e227` |
 
 **`make validate`** (PR #1): dependency-free Python. Starts a loopback static
 server, requests `/?q=mobile&view=foyer`, checks that the HTML and 25 required
@@ -274,28 +276,42 @@ lives in the board's portfolio register, which only the owner's record updates.
 
 ## 6. Owner approval gates
 
-These follow the team rules every ATO agent works under. Each one is asked
-for with a board approval linked to the ticket, and work waits for the
-decision.
+These follow the team rules every ATO agent works under. The gated actions
+are on the team's never list: no agent does them, no agent asks the owner for
+them, and no approval, "ok" or order from anyone, the owner included, unlocks
+them. A ticket that runs into one is handled like this:
+
+1. the agent first does everything else on the ticket that is safe
+   (documentation, code on a `pc/...` branch, local validation, the pull
+   request);
+2. it comments what is left and why, and sets the ticket `blocked` with an
+   unblock action that starts `For a Claude session:` and says in one
+   sentence what has to be done and how to check it;
+3. the parked part is never marked done and never done another way. A
+   Claude session the owner runs himself takes it from there.
+
+The "Who decides" column names where the decision sits; it is never taken on
+the board by this team.
 
 | Gate | What triggers it in this project | Who decides |
 | --- | --- | --- |
-| **Public launch** | The first public launch of a site: a custom domain for the tour, a client-facing or marketed URL, embedding the tour on a business site. The existing GitHub Pages URL is a public demo that has been live since 2026-09-30; it is not a product launch, but anything beyond it is. | Owner |
-| **Client communication** | Any message to a client, lead or customer about the tour, and anything sent or posted in the owner's name or his businesses' accounts (including sharing the demo link with a prospect). | Owner |
-| **Domains and accounts** | DNS, domains, GitHub Pages custom domain, CDN or hosting accounts, API keys and tokens (new, changed or removed), repository settings. | Owner |
-| **Spend** | More than $25 for one action or more than $100 a month across all bots (render farms, GPU time, asset or font licences, ad budgets all count); logged in the shared spend ledger first. | Owner |
-| **Production changes** | Deleting data or assets; anything with no exact undo; any change that does something on the never list once it is live. A pull request itself merges by itself (and republishes the public Pages demo) once the `ci` job is green and `Claude review: SHIP <sha7>` is on it for its head commit (plus `Codex review: SHIP <sha7>` when Codex was needed); a PR whose live effect needs the owner is opened with `--hold` and parked. | Owner for the gated effect; reviewers give verdicts |
+| **Public launch** | The first public launch of a site: a custom domain for the tour, a client-facing or marketed URL, embedding the tour on a business site. The existing GitHub Pages URL is a public demo that has been live since 2026-09-30; it is not a product launch, but anything beyond it is. | Owner, outside the board; parked |
+| **Client communication** | Any message to a client, lead or customer about the tour, and anything sent or posted in the owner's name or his businesses' accounts (including sharing the demo link with a prospect). | Owner, outside the board; parked |
+| **Domains and accounts** | DNS, domains, GitHub Pages custom domain, CDN or hosting accounts, API keys and tokens (new, changed or removed), repository settings. | Owner, outside the board; parked |
+| **Spend** | More than $25 for one action or more than $100 a month across all bots (render farms, GPU time, asset or font licences, ad budgets all count); logged in the shared spend ledger first. | Owner, outside the board; parked (smaller spend is done by the agent and logged first) |
+| **Production changes** | Deleting data or assets; anything with no exact undo; any change that does something on the never list once it is live. A pull request itself merges by itself (and republishes the public Pages demo) once the `ci` job is green and both `Claude review: SHIP <sha7>` and `Codex review: SHIP <sha7>` are on it for its head commit; a PR whose live effect is one of these gated actions is opened with `--hold` and parked as above. | Owner, outside the board, for the gated effect; the two reviewers give the verdicts on the pull request |
 | **Business data** | Prices, unit availability and listing facts are never written by this team; they come from the businesses' own tools. | Owner / business tools |
 
-Steps that need no approval: documentation, code on a `pc/...` branch, local
-validation, and opening pull requests.
+Steps that need no approval and are done at once: documentation, code on a
+`pc/...` branch, local validation, opening pull requests, and spend under the
+limits above (logged in the shared ledger first).
 
 ## 7. Suggested next non-public milestones
 
 Not commitments; candidates for the Chief of Staff to turn into tickets:
 
-1. Fresh Claude verdicts on the current heads of PR #1 then PR #2 so they
-   merge and `main` carries `make validate` and `make smoke`.
+1. Fresh Claude and Codex verdicts on the current heads of PR #1 then PR #2
+   so they merge and `main` carries `make validate` and `make smoke`.
 2. Extend the `ci` job in `.forgejo/workflows/ci.yml` to run `make validate`
    (and `make smoke` where the runner has a browser) on pull requests, so the
    checks cover more than syntax and JSON.
